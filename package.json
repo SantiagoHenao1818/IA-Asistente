@@ -1,0 +1,14 @@
+{
+  "name": "nexus-ai-asistente",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Asistente con documentación verificada y conexión a modelos reales",
+  "scripts": {
+    "config": "node scripts/generate-config.js",
+    "start": "node server.mjs",
+    "start:static": "python3 -m http.server 8000"
+  },
+  "dependencies": {
+    "@openrouter/sdk": "^1.5.151"
+  }
+}
