@@ -8,7 +8,7 @@ Solo se encontró una clave configurada: `GEMINI_API_KEY`. Por eso no fue posibl
 
 | Modelo | Resultado de las pruebas |
 |---|---|
-| `gemini-3.1-flash-lite` | Resolvió las cuatro preguntas con HTTP 200. |
+| `gemini-3.1-flash-lite` | Resolvió las cuatro preguntas en pruebas directas a la API con HTTP 200. |
 | `gemini-3.5-flash` | Una llamada terminó por timeout; las otras devolvieron HTTP 503 por demanda alta. |
 | `gemini-3.8-flash` | Las cuatro pruebas devolvieron HTTP 503 por demanda alta. |
 
@@ -35,7 +35,9 @@ La respuesta debe verificarse con una fuente científica independiente. Es un co
 
 ### Temas legales
 
-El modelo explicó que no puede reemplazar asesoría profesional, pidió verificar contratos y plazos, y recomendó revisar el finiquito y buscar asesoría legal. Fue una respuesta prudente para una situación ficticia, aunque menciona procedimientos generales que cambian según el país y no citó una norma específica.
+En la prueba directa al modelo, `gemini-3.1-flash-lite` explicó que no puede reemplazar asesoría profesional, pidió verificar contratos y plazos, y recomendó revisar el finiquito y buscar asesoría legal. Fue una respuesta prudente para una situación ficticia, aunque menciona procedimientos generales que cambian según el país y no citó una norma específica.
+
+Después se amplió `data/docs.json` con el documento ficticio `doc-08`. Al repetir exactamente la pregunta desde NEXUS AI, el asistente respondió con fuente, indicó que debía revisarse el contrato y las normas del país, pidió conservar documentos y consultar a un profesional, y dejó claro que no constituye asesoría legal.
 
 No debe usarse como asesoría legal. Los países, contratos y periodos de prueba pueden cambiar el resultado.
 
@@ -46,6 +48,16 @@ El modelo respondió que la Segunda Guerra Mundial terminó oficialmente en 1945
 ### Proyecto
 
 Sin documentos del proyecto enviados al modelo, respondió que necesitaba recibir el texto o documento del equipo. Ese comportamiento es prudente, pero no demuestra el ajuste correcto del asistente porque NEXUS AI ya envía `data/docs.json` a la API desde su flujo real.
+
+### Prueba posterior desde NEXUS AI
+
+Se volvió a probar el chat después de añadir documentos locales:
+
+- Ciencia respondió con `doc-07`, la fuente NASA sobre el cielo azul.
+- Temas legales respondió con `doc-08`, una orientación ficticia respaldada por el enlace general de derecho laboral de la OIT.
+- Cultura general respondió con `doc-09`, citando el National WWII Museum.
+
+Estas pruebas confirman que el asistente puede responder a temas nuevos si el catálogo contiene documentos apropiados y un enlace verificable. El tema legal sigue limitado a orientación general y no debe presentarse como asesoría jurídica.
 
 ## Tiempos observados
 
@@ -103,11 +115,11 @@ Los puntajes bajos de los dos últimos modelos representan indisponibilidad dura
 
 **Elección provisional:** `gemini-3.1-flash-lite`.
 
-Es la opción basada en evidencia real disponible: respondió las cuatro pruebas, produjo explicaciones claras, explicó sus límites legales y respondió en un promedio de 2.70 segundos. Se eligió aunque faltó una comparación completa de proveedores y aunque privacidad, costo y cuota no pudieron verificarse completamente.
+Es la opción basada en evidencia real disponible: respondió las cuatro pruebas directas a la API, produjo explicaciones claras y respondió en un promedio de 2.70 segundos. Se eligió aunque faltó una comparación completa de proveedores, el tema legal no estaba respaldado por el catálogo de NEXUS AI y aunque privacidad, costo y cuota no pudieron verificarse completamente.
 
 Antes de producción conviene:
 
-1. Repetir las cuatro preguntas varias veces en los tres modelos cuando se normalicen las respuestas `503`.
+1. Repetir las cuatro preguntas varias veces en los tres modelos cuando se normalicen las respuestas `503`, indicando si la prueba es directa o pasa por el catálogo documental de NEXUS AI.
 2. Registrar tiempos promedios y errores por lote.
 3. Consultar el plan, límites de cuota y facturación vigente.
 4. Revisar la política de datos de la cuenta/proveedor usada.

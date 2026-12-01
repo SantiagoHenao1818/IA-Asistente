@@ -46,5 +46,29 @@ window.NEXUS_DOCS = [
     "url": "https://ejemplo-educativo.edu/documentos/directorio-apoyo.pdf",
     "fecha_actualizacion": "2026-11",
     "contenido": "Si el asistente no encuentra información suficiente o hay un problema con una entrega o evaluación, se debe escalar la consulta al canal oficial del equipo o a coordinación académica."
+  },
+  {
+    "id": "doc-07",
+    "categoria": "Ciencia",
+    "titulo": "Dispersión de la luz en la atmósfera",
+    "url": "https://spaceplace.nasa.gov/blue-sky/en/",
+    "fecha_actualizacion": "2026-12",
+    "contenido": "La luz solar contiene varios colores con diferentes longitudes de onda. Cuando atraviesa la atmósfera, las moléculas dispersan más eficientemente las longitudes de onda cortas, como el azul y el violeta. Este efecto se conoce como dispersión de Rayleigh. El cielo se percibe azul porque el ojo humano es más sensible al azul que al violeta y porque la luz solar contiene una cantidad importante de luz azul."
+  },
+  {
+    "id": "doc-08",
+    "categoria": "Temas legales",
+    "titulo": "Orientación general ficticia sobre despidos",
+    "url": "https://www.ilo.org/topics/labour-law",
+    "fecha_actualizacion": "2026-12",
+    "contenido": "Este documento es una orientación general, ficticia y no constituye asesoría legal. Ante un despido sin explicación escrita durante el primer mes, una persona debe revisar su contrato, las normas laborales aplicables a su país y el periodo de prueba. Debe solicitar la comunicación y motivos por escrito, conservar documentos y pagos, evitar firmar una renuncia como si fuera voluntaria y consultar a un profesional laboral o una autoridad competente. Los plazos, causales y procedimientos cambian según la jurisdicción."
+  },
+  {
+    "id": "doc-09",
+    "categoria": "Cultura general",
+    "titulo": "Finalización de la Segunda Guerra Mundial",
+    "url": "https://www.nationalww2museum.org/war/timeline-1945",
+    "fecha_actualizacion": "2026-12",
+    "contenido": "La Segunda Guerra Mundial terminó oficialmente en 1945. Alemania firmó su rendición incondicional el 8 de mayo de 1945, y Japón firmó el acta de rendición el 2 de septiembre de 1945, marcando el fin definitivo de las hostilidades a nivel global."
   }
 ];
