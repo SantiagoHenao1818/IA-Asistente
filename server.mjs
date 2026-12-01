@@ -83,6 +83,62 @@ function sendJson(response, status, payload) {
   response.end(JSON.stringify(payload));
 }
 
+function collectSearchTopics(topics, sources = []) {
+  for (const topic of topics) {
+    if (topic?.Topics) collectSearchTopics(topic.Topics, sources);
+    if (typeof topic?.Text !== "string" || typeof topic?.FirstURL !== "string") continue;
+    try {
+      const url = new URL(topic.FirstURL);
+      if ((url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password) {
+        sources.push({ title: topic.Text, url: url.href });
+      }
+    } catch {
+      continue;
+    }
+  }
+  return sources;
+}
+
+async function searchFreeWeb(question) {
+  const searchUrl = new URL("https://api.duckduckgo.com/");
+  searchUrl.search = new URLSearchParams({
+    q: question,
+    format: "json",
+    no_html: "1",
+    skip_disambig: "1",
+  }).toString();
+
+  const response = await fetch(searchUrl, { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error(`DuckDuckGo respondió con HTTP ${response.status}.`);
+  const data = await response.json();
+  const answer = String(data.AbstractText || data.Answer || "").trim();
+  const sources = [];
+  const topicSources = collectSearchTopics(Array.isArray(data.RelatedTopics) ? data.RelatedTopics : []);
+
+  if (answer && typeof (data.AbstractURL || data.AnswerURL) === "string") {
+    try {
+      const url = new URL(data.AbstractURL || data.AnswerURL);
+      if ((url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password) {
+        sources.push({ title: String(data.AbstractSource || data.AnswerType || "DuckDuckGo"), url: url.href });
+      }
+    } catch {
+      // Si la respuesta directa no trae una fuente válida, se usarán los resultados relacionados.
+    }
+  }
+
+  topicSources.forEach((source) => {
+    if (!sources.some((item) => item.url === source.url)) sources.push(source);
+  });
+
+  const topicAnswer = topicSources.slice(0, 3).map((item) => item.title);
+  const usefulAnswer = answer || topicAnswer.join("\n");
+  return {
+    found: Boolean(usefulAnswer && sources.length),
+    answer: usefulAnswer,
+    sources: sources.slice(0, 3),
+  };
+}
+
 function errorMessage(error) {
   const message = error?.message || String(error);
   if (/402|payment|required|credit/i.test(message)) {
@@ -111,6 +167,23 @@ const mimeTypes = {
 const server = http.createServer(async (request, response) => {
   try {
     const url = new URL(request.url || "/", `http://${request.headers.host || "127.0.0.1"}`);
+
+    if (request.method === "POST" && url.pathname === "/api/research") {
+      const body = await readJson(request);
+      const question = String(body?.question || "").trim();
+      if (!question || question.length > 500) {
+        sendJson(response, 400, { error: "La pregunta debe tener entre 1 y 500 caracteres." });
+        return;
+      }
+
+      try {
+        sendJson(response, 200, await searchFreeWeb(question));
+      } catch (error) {
+        console.error("No se pudo consultar DuckDuckGo:", error);
+        sendJson(response, 502, { error: "No se pudo consultar la búsqueda pública gratuita. Puedes aportar una respuesta con una fuente verificable." });
+      }
+      return;
+    }
 
     if (request.method === "GET" && url.pathname === "/api/models") {
       if (!process.env.OPENROUTER_API_KEY) {

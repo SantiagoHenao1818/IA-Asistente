@@ -793,3 +793,53 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   button, a, .agent-chip, .side-action, .btn, .icon-btn, .send-btn { transition: none; }
 }
+
+.learning-status {
+  margin-top: 14px;
+  padding: 11px 13px;
+  border: 1px solid rgba(100, 243, 206, .18);
+  border-radius: 12px;
+  background: rgba(100, 243, 206, .055);
+  color: #b6e9dc !important;
+  text-align: left;
+}
+.learning-search { margin-top: 10px; text-align: left; }
+.learning-search a { color: #7cf5db; text-underline-offset: 3px; }
+.learning-form {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(149, 173, 211, .17);
+  border-radius: 13px;
+  background: rgba(9, 15, 26, .5);
+  text-align: left;
+}
+.learning-form summary {
+  cursor: pointer;
+  color: #dce8f8;
+  font-size: 12px;
+  font-weight: 700;
+}
+.learning-form form { display: grid; gap: 11px; margin-top: 13px; }
+.learning-form label { display: grid; gap: 5px; }
+.learning-form label span { color: #aab8cf; font-size: 11px; }
+.learning-form textarea, .learning-form input {
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid rgba(149, 173, 211, .2);
+  border-radius: 10px;
+  background: rgba(7, 13, 23, .8);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  resize: vertical;
+}
+.learning-form textarea:focus, .learning-form input:focus {
+  border-color: rgba(100, 243, 206, .55);
+  outline: 3px solid rgba(100, 243, 206, .08);
+}
+.learning-form form .btn { justify-self: start; }
+
+@media (max-width: 520px) {
+  .learning-form { padding: 11px; }
+  .learning-form form .btn { width: 100%; }
+}

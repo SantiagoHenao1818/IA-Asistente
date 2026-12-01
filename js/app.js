@@ -11,6 +11,8 @@ const STORAGE_KEYS = {
   agent: "nexus_agent",
   baseUrl: "nexus_base_url",
   disabledInjected: "nexus_injected_disabled",
+  learnedAnswers: "nexus_learned_answers",
+  pendingQuestions: "nexus_pending_questions",
 };
 
 // Configuración inyectada desde .env por scripts/generate-config.js (js/config.js).
@@ -209,6 +211,15 @@ function escapeHTML(str = "") {
     .replaceAll("'", "&#39;");
 }
 
+function safeHttpUrl(value) {
+  try {
+    const url = new URL(String(value || ""));
+    return (url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
@@ -224,6 +235,72 @@ function loadJSON(key, fallback) {
 
 function saveJSON(key, value) {
   localStorage.setItem(key, JSON.stringify(value));
+}
+
+function normalizeQuestion(question) {
+  return String(question)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function getLearnedAnswers() {
+  const entries = loadJSON(STORAGE_KEYS.learnedAnswers, []);
+  return Array.isArray(entries)
+    ? entries.filter((entry) => entry && typeof entry.question === "string" && typeof entry.answer === "string" && Array.isArray(entry.sources))
+    : [];
+}
+
+function getLearnedAnswer(question) {
+  const normalized = normalizeQuestion(question);
+  return getLearnedAnswers().find((entry) => normalizeQuestion(entry.question) === normalized);
+}
+
+function saveLearnedAnswer(entry) {
+  const answers = getLearnedAnswers().filter((item) => normalizeQuestion(item.question) !== normalizeQuestion(entry.question));
+  answers.unshift(entry);
+  saveJSON(STORAGE_KEYS.learnedAnswers, answers.slice(0, 25));
+  const pending = loadJSON(STORAGE_KEYS.pendingQuestions, []);
+  if (Array.isArray(pending)) {
+    saveJSON(STORAGE_KEYS.pendingQuestions, pending.filter((item) => normalizeQuestion(item.question) !== normalizeQuestion(entry.question)));
+  }
+}
+
+function savePendingQuestion(question) {
+  const pending = loadJSON(STORAGE_KEYS.pendingQuestions, []);
+  const items = Array.isArray(pending) ? pending : [];
+  if (items.some((item) => normalizeQuestion(item.question) === normalizeQuestion(question))) return;
+  items.unshift({ question, createdAt: Date.now() });
+  saveJSON(STORAGE_KEYS.pendingQuestions, items.slice(0, 25));
+}
+
+function learnedAnswerAsDoc(entry) {
+  return {
+    id: `learned-${entry.createdAt}`,
+    categoria: entry.source === "manual" ? "Aporte verificado" : "Consulta web",
+    titulo: entry.title || entry.question,
+    url: entry.sources[0]?.url || "",
+    contenido: entry.answer,
+  };
+}
+
+function getRelatedLearnedAnswers(question) {
+  const terms = new Set(normalizeQuestion(question).split(" ").filter((term) => term.length >= 4));
+  if (!terms.size) return [];
+  return getLearnedAnswers()
+    .map((entry) => {
+      const overlap = normalizeQuestion(`${entry.question} ${entry.answer}`)
+        .split(" ")
+        .filter((term) => terms.has(term)).length;
+      return { entry, overlap };
+    })
+    .filter((item) => item.overlap > 0)
+    .sort((a, b) => b.overlap - a.overlap)
+    .slice(0, 5)
+    .map((item) => item.entry);
 }
 
 function getProvider() {
@@ -711,37 +788,54 @@ function renderFinal(question, result, doc) {
   const safeQuestion = escapeHTML(question);
   const safeTitle = escapeHTML(result.title || "Respuesta encontrada");
   const safeAnswer = escapeHTML(result.answer || "");
-  const docTitle = escapeHTML(doc.titulo);
-  const docUrl = escapeHTML(doc.url || "#");
-  const docId = escapeHTML(doc.id);
+  const answerLabel = result._sourceType === "web"
+    ? "● RESPUESTA CONSULTADA EN INTERNET"
+    : result._sourceType === "manual"
+      ? "● RESPUESTA APORTADA CON FUENTE"
+      : "● RESPUESTA CON FUENTE VERIFICADA";
+  const verificationNote = result._sourceType
+    ? "Revisa la fuente y confirma que la información siga vigente."
+    : "Verifica siempre la información en el documento de referencia antes de tomar decisiones.";
+  const sources = Array.isArray(result._sources) && result._sources.length
+    ? result._sources
+    : [{ title: doc.titulo, url: doc.url, id: doc.id }];
+  const sourceCards = sources.map((source) => {
+    const title = escapeHTML(String(source.title || "Fuente consultada").slice(0, 160));
+    const url = safeHttpUrl(source.url);
+    const detail = source.id ? `ID de documento: ${escapeHTML(source.id)}` : "Fuente externa";
+    return `
+      <div class="source-card">
+        <div>
+          <span class="source-kicker">${result._sources ? "Fuente consultada" : "Documentación consultada"}</span>
+          ${url
+            ? `<a class="source-title" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${title} ↗</a>`
+            : `<span class="source-title">${title}</span>`}
+          <span class="source-detail">${detail}</span>
+        </div>
+        <span class="source-tag">${result._sourceType === "manual" ? "Aporte verificado" : result._sources ? "Web" : "Referencia"}</span>
+      </div>
+    `;
+  }).join("");
 
   conversation.innerHTML = `
     <div class="message">
       <div class="user-query">${safeQuestion}</div>
       <article class="answer-box">
-        <div class="answer-label">● RESPUESTA CON FUENTE VERIFICADA</div>
+        <div class="answer-label">${answerLabel}</div>
         <h2 class="answer-title">${safeTitle}</h2>
         <p class="answer-body">${safeAnswer}</p>
-        <p class="uncertainty">Verifica siempre la información en el documento de referencia antes de tomar decisiones.</p>
+        <p class="uncertainty">${verificationNote}</p>
       </article>
-      <div class="source-card">
-        <div>
-          <span class="source-kicker">Documentación consultada</span>
-          ${docUrl && docUrl !== "#"
-            ? `<a class="source-title" href="${docUrl}" target="_blank" rel="noopener noreferrer">${docTitle} ↗</a>`
-            : `<span class="source-title">${docTitle}</span>`}
-          <span class="source-detail">ID de documento: ${docId}</span>
-        </div>
-        <span class="source-tag">Referencia</span>
-      </div>
+      ${sourceCards}
     </div>
   `;
   scrollToBottom();
 }
 
-function renderError(question, detailMessage = "") {
+function renderError(question, detailMessage = "", { learning = false } = {}) {
   const safeQuestion = escapeHTML(question);
   const safeDetail = escapeHTML(detailMessage);
+  const searchUrl = `https://duckduckgo.com/?q=${encodeURIComponent(question)}`;
   conversation.innerHTML = `
     <div class="message">
       <div class="user-query">${safeQuestion}</div>
@@ -750,6 +844,29 @@ function renderError(question, detailMessage = "") {
         <h2>No tengo información suficiente para responder</h2>
         <p>Tu pregunta fue recibida, pero no encontré respaldo en la documentación disponible o ocurrió un problema al consultar el servicio. Prefiero no inventar datos.</p>
         ${safeDetail ? `<p class="error-detail">Detalle técnico: ${safeDetail}</p>` : ""}
+        ${learning ? `
+          <p class="learning-status" id="learning-status" role="status">Consultando la búsqueda pública gratuita para futuras preguntas…</p>
+          <p class="learning-search"><a href="${searchUrl}" target="_blank" rel="noopener noreferrer">Buscar esta pregunta en DuckDuckGo ↗</a></p>
+          <details class="learning-form">
+            <summary>Aportar una respuesta verificada</summary>
+            <form data-action="save-learning">
+              <input type="hidden" name="question" value="${safeQuestion}">
+              <label>
+                <span>Respuesta</span>
+                <textarea name="answer" required maxlength="3000" rows="4" placeholder="Escribe la información verificada"></textarea>
+              </label>
+              <label>
+                <span>Fuente pública (URL)</span>
+                <input name="sourceUrl" type="url" required maxlength="1000" placeholder="https://...">
+              </label>
+              <label>
+                <span>Nombre de la fuente (opcional)</span>
+                <input name="sourceTitle" type="text" maxlength="160" placeholder="Nombre del sitio o documento">
+              </label>
+              <button class="btn btn-primary" type="submit">Guardar para próximas preguntas</button>
+            </form>
+          </details>
+        ` : ""}
         <div class="error-actions">
           <button class="btn btn-primary" data-action="retry" type="button">↻ Reintentar</button>
           <button class="btn btn-secondary" data-action="rephrase" type="button">✎ Reformular pregunta</button>
@@ -761,6 +878,54 @@ function renderError(question, detailMessage = "") {
   scrollToBottom();
 }
 
+function updateLearningStatus(question, message) {
+  if (normalizeQuestion(lastQuestion) !== normalizeQuestion(question)) return;
+  const status = $("learning-status");
+  if (status) status.textContent = message;
+}
+
+async function researchForLater(question) {
+  try {
+    const response = await fetch("/api/research", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `La búsqueda pública respondió con HTTP ${response.status}.`);
+
+    const sources = Array.isArray(data.sources)
+      ? data.sources
+        .map((source) => ({ title: String(source.title || "Fuente web"), url: safeHttpUrl(source.url) }))
+        .filter((source) => source.url)
+      : [];
+    if (data.found && typeof data.answer === "string" && data.answer.trim() && sources.length) {
+      saveLearnedAnswer({
+        question,
+        title: "Respuesta consultada en la web",
+        answer: data.answer.trim(),
+        sources,
+        source: "web",
+        createdAt: Date.now(),
+      });
+      updateLearningStatus(question, "Encontré una respuesta y la guardé con su fuente. Vuelve a preguntar para consultarla.");
+      return;
+    }
+
+    savePendingQuestion(question);
+    updateLearningStatus(question, "La búsqueda gratuita no encontró una respuesta con fuente clara. La pregunta quedó pendiente; puedes aportar información verificada abajo.");
+  } catch (error) {
+    console.error("No se pudo completar la consulta web gratuita:", error);
+    try {
+      savePendingQuestion(question);
+      updateLearningStatus(question, "No fue posible consultar la búsqueda gratuita. La pregunta quedó pendiente; puedes aportar información verificada abajo.");
+    } catch (storageError) {
+      console.error("No se pudo guardar la pregunta pendiente:", storageError);
+      updateLearningStatus(question, "No fue posible consultar ni guardar la pregunta. Puedes buscarla manualmente en DuckDuckGo.");
+    }
+  }
+}
+
 // ---------- Consulta principal ----------
 async function runQuery(question) {
   if (busy) return;
@@ -770,6 +935,16 @@ async function runQuery(question) {
 
   try {
     if (!docsCatalog.length) await loadDocs();
+    const learnedAnswer = getLearnedAnswer(question);
+    if (learnedAnswer) {
+      renderFinal(question, {
+        title: learnedAnswer.title,
+        answer: learnedAnswer.answer,
+        _sources: learnedAnswer.sources,
+        _sourceType: learnedAnswer.source,
+      }, learnedAnswerAsDoc(learnedAnswer));
+      return;
+    }
     if (getProvider().id === "openrouter" && openRouterModels.length === 0) {
       throw new Error("OpenRouter no está listo. Configura OPENROUTER_API_KEY en el servidor y reinicia la aplicación.");
     }
@@ -778,16 +953,19 @@ async function runQuery(question) {
       throw new Error(`No has configurado tu API key de ${getProvider().name}. Ingresa tu clave en Configurar API.`);
     }
 
-    const result = await askAI(question, docsCatalog, {
+    const documents = [...docsCatalog, ...getRelatedLearnedAnswers(question).map(learnedAnswerAsDoc)];
+    const result = await askAI(question, documents, {
       onAttempt: (model) => resetStream(model),
       onChunk: (full) => updateStream(full),
     });
-    const matchedDoc = docsCatalog.find((item) => item.id === result?.sourceId);
+    const matchedDoc = documents.find((item) => item.id === result?.sourceId);
 
     if (result?.found && result?.answer && matchedDoc) {
       renderFinal(question, result, matchedDoc);
     } else {
-      renderError(question, "La consulta no está cubierta por los documentos registrados.");
+      savePendingQuestion(question);
+      renderError(question, "", { learning: true });
+      void researchForLater(question);
     }
   } catch (err) {
     console.error(err);
@@ -898,6 +1076,43 @@ function openSettings() {
 // ---------- Eventos ----------
 function bindEvents() {
   form.addEventListener("submit", (e) => { e.preventDefault(); submitQuestion(); });
+
+  conversation.addEventListener("submit", (event) => {
+    const learningForm = event.target.closest("[data-action='save-learning']");
+    if (!learningForm) return;
+    event.preventDefault();
+
+    const formData = new FormData(learningForm);
+    const question = String(formData.get("question") || "").trim();
+    const answer = String(formData.get("answer") || "").trim();
+    const sourceUrl = safeHttpUrl(formData.get("sourceUrl"));
+    if (!question || !answer || !sourceUrl) {
+      updateLearningStatus(question, "Agrega una respuesta y una URL pública válida (http o https).");
+      return;
+    }
+
+    const sourceTitle = String(formData.get("sourceTitle") || "").trim() || new URL(sourceUrl).hostname;
+    try {
+      const entry = {
+        question,
+        title: "Respuesta agregada manualmente",
+        answer,
+        sources: [{ title: sourceTitle, url: sourceUrl }],
+        source: "manual",
+        createdAt: Date.now(),
+      };
+      saveLearnedAnswer(entry);
+      renderFinal(question, {
+        title: entry.title,
+        answer: entry.answer,
+        _sources: entry.sources,
+        _sourceType: entry.source,
+      }, learnedAnswerAsDoc(entry));
+    } catch (error) {
+      console.error("No se pudo guardar la respuesta verificada:", error);
+      updateLearningStatus(question, "No se pudo guardar la respuesta en este navegador. Revisa el almacenamiento disponible e inténtalo de nuevo.");
+    }
+  });
 
   // Delegación para los botones que se crean dinámicamente dentro del chat.
   conversation.addEventListener("click", (e) => {
