@@ -19,6 +19,7 @@ const KEY_VARS = {
   GOOGLE_API_KEY: "gemini",
   GOOGLE_GEMINI_API_KEY: "gemini",
   OPENROUTER_API_KEY: "openrouter",
+  DEEPSEEK_API_KEY: "deepseek",
   GROQ_API_KEY: "groq",
   MISTRAL_API_KEY: "mistral",
   OPENAI_API_KEY: "custom",
@@ -28,6 +29,7 @@ const KEY_VARS = {
 const MODEL_VARS = {
   GEMINI_MODEL: "gemini",
   OPENROUTER_MODEL: "openrouter",
+  DEEPSEEK_MODEL: "deepseek",
   GROQ_MODEL: "groq",
   MISTRAL_MODEL: "mistral",
   CUSTOM_MODEL: "custom",

@@ -1,6 +1,6 @@
 # Registro completo de cambios
 
-Este documento reúne los commits y los cambios registrados en el proyecto hasta el 1 de diciembre de 2026. No describe cambios futuros ni modifica el código fuente.
+Este documento reúne los commits y los cambios registrados en el proyecto hasta el 17 de diciembre de 2026. No describe cambios futuros ni modifica el código fuente.
 
 ## Commits registrados
 
@@ -232,6 +232,25 @@ Después del fallback se probó desde la página:
 - Modelo observado al completar: `gemini-3.6-flash`.
 - Fuente encontrada: `doc-01`, «Calendario de sesiones de IA.pdf».
 - Respuesta: las sesiones son los jueves a las 10:00 a. m. en la sala de formación.
+
+## Cambio 13: integración de DeepSeek como proveedor adicional
+
+Se añadió **DeepSeek** a la lista de proveedores de IA, junto a OpenRouter.
+
+Cambios asociados:
+
+- `js/app.js`: nueva entrada `deepseek` en `PROVIDERS`, de tipo OpenAI-compatible, con endpoint `https://api.deepseek.com/v1/chat/completions`, clave con formato `sk-...` y enlace a la consola de DeepSeek.
+- Modelos ofrecidos: `deepseek-v4-flash` (predeterminado), `deepseek-v4-pro`, `deepseek-chat` y `deepseek-reasoner`. Se incluyen los alias clásicos como opción de compatibilidad porque DeepSeek está migrando de `deepseek-chat`/`deepseek-reasoner` a los identificadores `deepseek-v4-*`.
+- `scripts/generate-config.js`: se aceptan `DEEPSEEK_API_KEY` y `DEEPSEEK_MODEL` para inyectar clave y modelo desde `.env`.
+- `.env.example`: se documentan `DEEPSEEK_API_KEY` y `DEEPSEEK_MODEL`.
+
+El proveedor aparece automáticamente en el selector de Configurar API. Usa el mismo flujo de streaming `callOpenAIStream` que Groq, Mistral y el proveedor personalizado. La clave se guarda en el navegador o se inyecta desde `.env`; no se envía al servidor.
+
+Validación realizada:
+
+- `node --check js/app.js` y `node --check scripts/generate-config.js`: sintaxis válida.
+
+Estado de la prueba: **pendiente de clave real de DeepSeek**. No se registró ni mostró ninguna credencial.
 
 ## Archivos nuevos registrados
 

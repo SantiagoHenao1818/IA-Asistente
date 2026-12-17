@@ -90,6 +90,22 @@ const PROVIDERS = {
       { id: "openai/gpt-4o-mini", label: "GPT-4o mini", note: "Clásico · estable" },
     ],
   },
+  deepseek: {
+    id: "deepseek",
+    name: "DeepSeek",
+    type: "openai",
+    keyLabel: "API Key de DeepSeek",
+    placeholder: "sk-...",
+    docs: "https://platform.deepseek.com/api-keys",
+    endpoint: "https://api.deepseek.com/v1/chat/completions",
+    defaultModel: "deepseek-v4-flash",
+    models: [
+      { id: "deepseek-v4-flash", label: "DeepSeek V4 Flash", note: "Rápido · recomendado" },
+      { id: "deepseek-v4-pro", label: "DeepSeek V4 Pro", note: "Razonamiento avanzado" },
+      { id: "deepseek-chat", label: "DeepSeek Chat (alias)", note: "Compatibilidad · modo estándar" },
+      { id: "deepseek-reasoner", label: "DeepSeek Reasoner (alias)", note: "Compatibilidad · pensamiento" },
+    ],
+  },
   groq: {
     id: "groq",
     name: "Groq",

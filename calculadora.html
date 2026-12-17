@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXUS AI - Calculadora de tokens y costos</title>
+  <link rel="stylesheet" href="./css/style.css?v=4">
+  <link rel="stylesheet" href="./css/calculadora.css?v=2">
+</head>
+<body>
+  <div class="calc-shell">
+    <header class="calc-topbar">
+      <div class="brand-inline">
+        <div class="brand-mark">N</div>
+        <div class="brand-name">
+          NEXUS AI
+          <span class="brand-caption">LAB · CALCULADORA DE TOKENS Y COSTOS</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a class="icon-btn" href="./index.html" title="Volver al chat" aria-label="Volver al chat">←</a>
+      </div>
+    </header>
+
+    <main class="calc-main">
+      <section class="intro">
+        <div class="eyebrow">AI 2 · Trayecto 3</div>
+        <h1>Calculadora de <span class="accent">tokens y costos</span></h1>
+        <p>Pega los conteos de un tokenizador y estima cuánto consumirá tu app al día. El modelo no lee letras ni palabras: lee <strong>tokens</strong>, pedazos de texto cortados por su propio tokenizador. «Hola» puede ser un token; «bicicletas», dos o tres; «¿» también cuenta.</p>
+      </section>
+
+      <div class="limit-banner">
+        <span>ⓘ</span>
+        <div>
+          <strong>Estimación, no factura.</strong> Cada modelo corta distinto; el número exacto lo da su tokenizador o el campo de uso de la respuesta. Si estimas desde texto, usa <code>Math.ceil(caracteres / 4)</code>: en español suele salir algo más. <strong>Tarifas de referencia del 14 de diciembre de 2026.</strong> Ejercicio con tarifa estándar, contexto corto, entrada sin caché y una llamada por consulta.
+        </div>
+      </div>
+
+      <div class="calc-toolbar">
+        <button class="btn btn-secondary" id="btn-example" type="button">Cargar ejemplo de 800 y 300</button>
+        <button class="btn btn-secondary" id="btn-reset" type="button">Restablecer</button>
+        <span class="calc-toolbar-hint">Los resultados se actualizan al escribir.</span>
+      </div>
+
+      <div class="calc-grid">
+        <!-- COLUMNA DE ENTRADAS -->
+        <div class="calc-column">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>1. Modelo y tarifas</h2>
+              <span>14 dic 2026</span>
+            </div>
+            <p class="panel-desc">Tarifas en USD por millón de tokens. La salida casi siempre cuesta más.</p>
+
+            <div class="model-options">
+              <label class="model-option">
+                <input type="radio" name="model" value="sol" checked>
+                <span class="model-caption"><strong>GPT-6.2 Sol</strong><small>Entrada 2 · Salida 10</small></span>
+              </label>
+              <label class="model-option">
+                <input type="radio" name="model" value="luna">
+                <span class="model-caption"><strong>GPT-6 Luna</strong><small>Entrada 0,10 · Salida 0,50</small></span>
+              </label>
+              <label class="model-option">
+                <input type="radio" name="model" value="custom">
+                <span class="model-caption"><strong>Personalizado</strong><small>Tarifas manuales</small></span>
+              </label>
+            </div>
+
+            <div class="field-row hidden" id="custom-prices">
+              <label class="field">
+                <span>Precio de entrada (USD / 1M)</span>
+                <input id="num-price-in" type="number" min="0" max="1000" step="0.01" value="0.20" aria-describedby="num-price-in-error">
+                <p class="field-error hidden" id="num-price-in-error" aria-live="polite"></p>
+              </label>
+              <label class="field">
+                <span>Precio de salida (USD / 1M)</span>
+                <input id="num-price-out" type="number" min="0" max="1000" step="0.01" value="0.80" aria-describedby="num-price-out-error">
+                <p class="field-error hidden" id="num-price-out-error" aria-live="polite"></p>
+              </label>
+            </div>
+
+            <p class="field-hint">
+              Referencias:
+              <a href="https://developers.openai.com/api/docs/models/gpt-6.2-sol" target="_blank" rel="noopener noreferrer">GPT-6.2 Sol ↗</a> ·
+              <a href="https://developers.openai.com/api/docs/models/gpt-6-luna" target="_blank" rel="noopener noreferrer">GPT-6 Luna ↗</a> ·
+              <a href="https://help.openai.com/en/articles/4936856-understanding-and-counting-tokens" target="_blank" rel="noopener noreferrer">Guía de conteo de tokens ↗</a>.
+              Los precios cambian seguido: verifícalos en la página del proveedor.
+            </p>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>2. Conteo del tokenizador</h2>
+              <a class="panel-link" href="https://platform.openai.com/tokenizer" target="_blank" rel="noopener noreferrer">Abrir tokenizador ↗</a>
+            </div>
+            <label class="field">
+              <span>Fuente del conteo</span>
+              <select id="sel-count-mode">
+                <option value="manual" selected>Pegar conteo del tokenizador</option>
+                <option value="text">Estimar desde el texto</option>
+              </select>
+            </label>
+
+            <div id="manual-count">
+              <div class="field-row">
+                <label class="field">
+                  <span>Tokens de entrada</span>
+                  <input id="num-input-tokens" type="number" min="0" max="272000" step="1" value="800" aria-describedby="count-error">
+                </label>
+                <label class="field">
+                  <span>Tokens de salida</span>
+                  <input id="num-output-tokens" type="number" min="0" max="128000" step="1" value="300" aria-describedby="count-error">
+                </label>
+              </div>
+              <p class="field-hint">Cuenta aparte el texto que enviarías (sistema, historial, documentos y pregunta) y una respuesta de ejemplo. Copia los números y pégalos aquí. Máximo del ejercicio: 272.000 de entrada y 128.000 de salida.</p>
+            </div>
+
+            <div id="text-count" class="hidden">
+              <p class="panel-desc">Todo se reenvía en cada turno: el modelo no guarda la conversación.</p>
+              <label class="field">
+                <span>Mensaje del sistema (instrucciones)</span>
+                <textarea id="txt-system" rows="2" placeholder="Eres un asistente que responde solo con el catálogo..." aria-describedby="count-error"></textarea>
+              </label>
+              <label class="field">
+                <span>Historial de la conversación</span>
+                <textarea id="txt-history" rows="2" placeholder="Usuario: ...&#10;Asistente: ..." aria-describedby="count-error"></textarea>
+              </label>
+              <label class="field">
+                <span>Documentos pegados</span>
+                <textarea id="txt-docs" rows="2" placeholder="Pega aquí solo el fragmento relevante..." aria-describedby="count-error"></textarea>
+              </label>
+              <label class="field">
+                <span>Pregunta nueva</span>
+                <textarea id="txt-question" rows="2" placeholder="¿Cuándo es la sesión de IA?" aria-describedby="count-error"></textarea>
+              </label>
+              <label class="field">
+                <span>Respuesta de ejemplo (opcional)</span>
+                <textarea id="txt-answer" rows="2" placeholder="Escribe una respuesta de ejemplo para estimar su tamaño..."></textarea>
+              </label>
+              <div class="field-row">
+                <label class="field">
+                  <span>Tokens de salida estimados</span>
+                  <input id="num-output" type="number" min="0" max="128000" step="1" value="300" aria-describedby="num-output-error">
+                  <p class="field-error hidden" id="num-output-error" aria-live="polite"></p>
+                </label>
+                <label class="field">
+                  <span>Ajuste por idioma</span>
+                  <select id="sel-language">
+                    <option value="es" selected>Español (≈ +15%)</option>
+                    <option value="neutral">Neutro (4 caracteres)</option>
+                    <option value="en">Inglés (4 caracteres)</option>
+                  </select>
+                </label>
+              </div>
+              <button class="btn btn-secondary btn-small" id="btn-estimate" type="button">Estimar salida desde el texto ↑</button>
+            </div>
+            <p class="field-error hidden" id="count-error" aria-live="polite"></p>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>3. Ventana y parámetros</h2>
+              <span>Modelo</span>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span>Ventana de contexto (tokens)</span>
+                <input id="num-context" type="number" min="1" max="100000000" step="1000" value="272000" aria-describedby="num-context-error">
+                <p class="field-error hidden" id="num-context-error" aria-live="polite"></p>
+              </label>
+              <label class="field">
+                <span>Máximo de tokens de salida</span>
+                <input id="num-max-output" type="number" min="0" max="100000000" step="1000" value="128000" aria-describedby="num-max-output-error">
+                <p class="field-error hidden" id="num-max-output-error" aria-live="polite"></p>
+              </label>
+            </div>
+            <p class="field-hint">La respuesta ocupa espacio en la misma ventana: <code>entrada + salida ≤ ventana</code>. Reserva lugar para ella.</p>
+            <div class="field-row">
+              <label class="field">
+                <span>Tokens por segundo (rendimiento)</span>
+                <input id="num-tps" type="number" min="1" max="100000" step="1" value="60" aria-describedby="num-tps-error">
+                <p class="field-error hidden" id="num-tps-error" aria-live="polite"></p>
+              </label>
+              <label class="field">
+                <span>Tiempo hasta el primer token (s)</span>
+                <input id="num-first-token" type="number" min="0" max="600" step="0.1" value="0.6" aria-describedby="num-first-token-error">
+                <p class="field-error hidden" id="num-first-token-error" aria-live="polite"></p>
+              </label>
+            </div>
+            <label class="field">
+              <span>Temperatura</span>
+              <input id="rng-temperature" type="range" min="0" max="2" step="0.1" value="0.7">
+              <span class="range-value" id="out-temperature">0,7 — respuestas parecidas</span>
+            </label>
+            <label class="check-field">
+              <input id="chk-streaming" type="checkbox" checked>
+              <span>Usar streaming (muestras el texto mientras llega)</span>
+            </label>
+            <p class="field-hint">La temperatura cambia la variedad, no el precio por token. Un techo de salida muy bajo corta la respuesta; pedir «responde en máximo tres frases» la acorta.</p>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>4. Uso diario</h2>
+              <span>Proyección</span>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span>Usuarios activos al día</span>
+                <input id="num-users" type="number" min="0" max="100000000" step="1" value="100" aria-describedby="num-users-error">
+                <p class="field-error hidden" id="num-users-error" aria-live="polite"></p>
+              </label>
+              <label class="field">
+                <span>Consultas por usuario al día</span>
+                <input id="num-queries-user" type="number" min="0" max="1000000" step="0.1" value="5" aria-describedby="num-queries-user-error">
+                <p class="field-error hidden" id="num-queries-user-error" aria-live="polite"></p>
+              </label>
+            </div>
+            <p class="field-hint">Usa un promedio por usuario, por ejemplo 2,5 consultas al día. Se estima una llamada por consulta.</p>
+          </section>
+        </div>
+
+        <!-- COLUMNA DE RESULTADOS -->
+        <aside class="calc-column calc-results">
+          <section class="panel result-panel">
+            <div class="panel-head">
+              <h2 id="result-title">Conteo y ventana</h2>
+              <span id="fit-badge" class="badge">—</span>
+            </div>
+
+            <div id="text-breakdown" class="hidden">
+              <ul class="breakdown">
+                <li><span class="dot dot-system"></span>Mensaje del sistema <strong id="out-system">0</strong></li>
+                <li><span class="dot dot-history"></span>Historial <strong id="out-history">0</strong></li>
+                <li><span class="dot dot-docs"></span>Documentos <strong id="out-docs">0</strong></li>
+                <li><span class="dot dot-question"></span>Pregunta <strong id="out-question">0</strong></li>
+                <li class="breakdown-sub"><span>Subtotal de entrada</span><strong id="out-input">0</strong></li>
+                <li><span class="dot dot-output"></span>Respuesta (salida) <strong id="out-output">0</strong></li>
+                <li class="breakdown-total"><span>Total estimado</span><strong id="out-total">0</strong></li>
+              </ul>
+            </div>
+            <div id="manual-breakdown">
+              <ul class="breakdown">
+                <li><span class="dot dot-system"></span>Tokens de entrada (tokenizador) <strong id="out-input-manual">0</strong></li>
+                <li><span class="dot dot-output"></span>Tokens de salida (tokenizador) <strong id="out-output-manual">0</strong></li>
+                <li class="breakdown-total"><span>Total de la llamada</span><strong id="out-total-manual">0</strong></li>
+              </ul>
+            </div>
+
+            <div class="ctx-head">
+              <span>Uso de la ventana</span>
+              <span id="out-context-label">0 / 0</span>
+            </div>
+            <div class="ctx-bar" id="ctx-bar">
+              <span id="bar-system" class="seg-system"></span>
+              <span id="bar-history" class="seg-history"></span>
+              <span id="bar-docs" class="seg-docs"></span>
+              <span id="bar-question" class="seg-question"></span>
+              <span id="bar-output" class="seg-output"></span>
+              <span id="bar-free" class="seg-free"></span>
+            </div>
+            <div class="ctx-legend" id="legend-text">
+              <span><i class="dot dot-system"></i>Sistema</span>
+              <span><i class="dot dot-history"></i>Historial</span>
+              <span><i class="dot dot-docs"></i>Docs</span>
+              <span><i class="dot dot-question"></i>Pregunta</span>
+              <span><i class="dot dot-output"></i>Salida</span>
+            </div>
+            <div class="ctx-legend hidden" id="legend-manual">
+              <span><i class="dot dot-system"></i>Entrada</span>
+              <span><i class="dot dot-output"></i>Salida</span>
+            </div>
+            <p class="fit-detail" id="fit-detail"></p>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Costo por llamada</h2>
+              <span id="result-model">GPT-6.2 Sol</span>
+            </div>
+            <div class="result-top">
+              <strong id="cost-per">USD 0,0000</strong>
+            </div>
+            <div class="chart-track" aria-hidden="true">
+              <span class="input-bar" id="input-bar"></span>
+              <span class="output-bar" id="output-bar"></span>
+            </div>
+            <p class="breakdown cost-split">
+              <span id="input-cost">Entrada USD 0,0000</span>
+              <span id="output-cost">Salida USD 0,0000</span>
+            </p>
+            <p class="formula" id="calculation">(800 × 2 + 300 × 10) ÷ 1.000.000</p>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Consumo diario estimado</h2>
+              <span>Uso</span>
+            </div>
+            <p class="daily-summary" id="daily-calls">100 usuarios × 5 consultas = 500 llamadas al día</p>
+            <dl class="daily-metrics">
+              <div><dt>Tokens de entrada</dt><dd id="daily-input">400.000</dd></div>
+              <div><dt>Tokens de salida</dt><dd id="daily-output">150.000</dd></div>
+              <div><dt>Costo al día</dt><dd id="daily-cost">USD 2,30</dd></div>
+            </dl>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Escenarios de referencia</h2>
+              <span>Tope USD 25</span>
+            </div>
+            <table class="scenario-table">
+              <thead>
+                <tr><th>Consultas</th><th>Costo en USD</th><th>Tope de USD 25</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">100</th><td id="scenario-100">0,46</td><td><span class="budget-state" id="status-100">Dentro del tope</span></td></tr>
+                <tr><th scope="row">1.000</th><td id="scenario-1000">4,60</td><td><span class="budget-state" id="status-1000">Dentro del tope</span></td></tr>
+                <tr><th scope="row">10.000</th><td id="scenario-10000">46,00</td><td><span class="budget-state" id="status-10000">Supera el tope</span></td></tr>
+              </tbody>
+            </table>
+            <p class="field-hint">Multiplica el costo por llamada por 100, 1.000 y 10.000 consultas y compáralo con el tope de USD 25.</p>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Latencia y rendimiento</h2>
+              <span>Tiempo</span>
+            </div>
+            <p class="formula"><code>latencia ≈ primer token + (tokens de salida / tokens por segundo)</code></p>
+            <div class="metric-grid">
+              <div class="metric">
+                <span>Espera hasta el primer token</span>
+                <strong id="lat-first">0,6 s</strong>
+              </div>
+              <div class="metric">
+                <span>Tiempo total de generación</span>
+                <strong id="lat-total">5,6 s</strong>
+              </div>
+            </div>
+            <div class="stream-compare">
+              <div><span>Con streaming</span><strong id="lat-stream">Empiezas a leer en 0,6 s</strong></div>
+              <div><span>Sin streaming</span><strong id="lat-nostream">Esperas 5,6 s</strong></div>
+            </div>
+            <p class="field-hint" id="lat-note"></p>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Recomendaciones</h2>
+              <span>Ajustes</span>
+            </div>
+            <ul class="advice-list" id="advice-list"></ul>
+          </section>
+        </aside>
+      </div>
+
+      <section class="panel info-panel">
+        <div class="panel-head">
+          <h2>Fórmulas y parámetros clave</h2>
+          <span>Referencia</span>
+        </div>
+        <div class="info-grid">
+          <div>
+            <h3>Tokens</h3>
+            <p><code>tokens ≈ ceil(caracteres / 4)</code>. En español suele salir algo más. Es una estimación: el número exacto lo da el tokenizador del modelo.</p>
+          </div>
+          <div>
+            <h3>Ventana de contexto</h3>
+            <p>Entra todo: sistema, historial, documentos, pregunta y respuesta. Por eso se reserva espacio: <code>entrada + salida ≤ ventana</code>.</p>
+          </div>
+          <div>
+            <h3>Costo</h3>
+            <p><code>(entrada × precioEntrada + salida × precioSalida) / 1.000.000</code>. Multiplica por 100, 1.000 o 10.000 consultas y compara con tu tope.</p>
+          </div>
+          <div>
+            <h3>Historial creciente</h3>
+            <p>El modelo no guarda la conversación: tu app la reenvía cada turno, así que cada turno es más largo que el anterior.</p>
+          </div>
+          <div>
+            <h3>Máximo de tokens de salida</h3>
+            <p>Pone techo al costo y a la espera. Si es muy bajo, la respuesta sale cortada.</p>
+          </div>
+          <div>
+            <h3>Temperatura</h3>
+            <p>Baja = respuestas parecidas; alta = ideas variadas. No cambia el precio por token.</p>
+          </div>
+          <div>
+            <h3>Tamaño e instrucciones</h3>
+            <p>Un modelo grande razona mejor, pero cuesta más y responde más lento. Pedir «máximo tres frases» baja los tokens de salida.</p>
+          </div>
+          <div>
+            <h3>Streaming</h3>
+            <p>El total y el costo son iguales, pero la persona empieza a leer tras el primer token: la espera se siente mucho menor.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel info-panel">
+        <div class="panel-head">
+          <h2>Antes de abrirlo a muchas personas: ponle freno</h2>
+          <span>Producción</span>
+        </div>
+        <ol class="brakes-list">
+          <li>Define <strong>límite de gasto y alertas</strong> en el panel del proveedor, y un contador en tu servidor (por ejemplo, máximo de consultas por usuario al día).</li>
+          <li><strong>Recorta el historial</strong>: conserva siempre el mensaje del sistema y los mensajes más recientes que quepan; los viejos se quedan por fuera.</li>
+          <li><strong>Resume lo antiguo</strong> en un mensaje corto en vez de reenviarlo completo.</li>
+          <li><strong>Envía solo lo relevante</strong>: el pedazo del documento que responde la pregunta, no el documento entero.</li>
+          <li><strong>Reutiliza respuestas</strong> a preguntas que se repiten mucho (caché).</li>
+        </ol>
+      </section>
+
+      <p class="footnote">NEXUS AI · Calculadora de clase con tarifas de referencia del 14 de diciembre de 2026. Estimaciones para presupuestar; verifica siempre los precios reales del proveedor.</p>
+    </main>
+  </div>
+
+  <script src="./js/calculadora.js?v=2"></script>
+</body>
+</html>
