@@ -1,10 +1,16 @@
 # Bitácora Principal
 
+## Demo pública
+
+Prueba el asistente publicado en GitHub Pages: [Abrir NEXUS AI](https://santiagohenao1818.github.io/IA-Asistente/).
+
+Para activar las respuestas, configura una API key desde el botón de configuración de la aplicación. No publiques ni compartas claves privadas.
+
 ## Introducción
 
 Buscando crear una aplicacion con sentido solido, nos enfocamos en una necesidad, en este caso tomamos las plantillas de universidades del propio sistema **riwi**. Sabemos que se puede volver engorroso el hecho de querer buscar una reunion, el caso de una conferencia o clase, decicimos crear un **chat bot** para preguntarle la informacion pertinente.
 
-La interfaz la creamos pensando en **colores calidos no muy estravagantes**, tiene los respectivos parametros que todo asistente deberia tener:
+La interfaz la creamos pensando en **tema oscuro sobrio***, tiene los respectivos parametros que todo asistente deberia tener:
 
 * La especificacion de que se trabaja con una **inteligencia artificial** y que pude cometer errores, la informacion puede no ser veridica.
 * Siguiendo los parametros del **campo vacio** con su respectiva guia o palabra clave para buscar.
@@ -27,23 +33,23 @@ NEXUS AI — Asistente Inteligente con Gemini API & RAG Local
 
 Prototipo de asistente web interactivo desarrollado con HTML5, CSS3 y JavaScript Vanilla, conectado a la API de Google Gemini y respaldado por una base de conocimiento local (docs.json). El sistema cuenta con una interfaz moderna de estética Dark Neon, control de acceso en cliente, configuración dinámica de credenciales (API Key), selector de modelos de IA y una arquitectura basada en estados de interfaz (Empty, Loading, Answer, Error).
 
-📋 Bitácora de Prompts y Evolución del Proyecto
+Bitácora de Prompts y Evolución del Proyecto
 
 Durante el desarrollo se aplicó ingeniería de prompts iterativa, validando cada capa de la aplicación (seguridad en frontend, selección de modelos, UX, diseño visual y control de alucinaciones) antes de integrarla al código final.
 
-# 🧠 NEXUS AI — Asistente Inteligente con Gemini API & RAG Local
+# NEXUS AI — Asistente Inteligente con Gemini API & RAG Local
 
 Prototipo de asistente web interactivo desarrollado con **HTML5, CSS3 y JavaScript Vanilla**, conectado a la **API de Google Gemini** y respaldado por una base de conocimiento local (`docs.json`). El sistema cuenta con una interfaz moderna de estética **Dark Neon**, control de acceso en cliente, configuración dinámica de credenciales (`API Key`), selector de modelos de IA y una arquitectura basada en estados de interfaz (*Empty, Loading, Answer, Error*).
 
 ---
 
-## 📋 Bitácora de Prompts y Evolución del Proyecto
+##  Bitácora de Prompts y Evolución del Proyecto
 
 Durante el desarrollo se aplicó ingeniería de prompts iterativa, validando cada capa de la aplicación (seguridad en frontend, selección de modelos, UX, diseño visual y control de alucinaciones) antes de integrarla al código final.
 
 ---
 
-### ✅ 1. Prompts Aceptados e Implementados
+###  1. Prompts Aceptados e Implementados
 
 #### Fase 1: Acceso, Configuración de API Key y Selector de Modelo IA
 * **Pantalla de inicio de sesión y configuración de credenciales:**
@@ -77,7 +83,7 @@ Durante el desarrollo se aplicó ingeniería de prompts iterativa, validando cad
 
 ---
 
-### ❌ 2. Prompts Descartados, Ignorados o Modificados
+###  2. Prompts Descartados, Ignorados o Modificados
 
 En el proceso se probaron enfoques que fueron rechazados o ajustados tras evaluar la seguridad, la experiencia de usuario, la estética y la simplicidad del proyecto:
 
