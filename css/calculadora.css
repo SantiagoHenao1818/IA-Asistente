@@ -17,17 +17,6 @@
 .calc-toolbar-hint { color: #8191aa; font-size: 11px; margin-left: 6px; }
 .btn-small { min-height: 34px !important; padding: 7px 12px; font-size: 11px; }
 
-.model-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 9px; }
-.model-option {
-  display: flex; align-items: flex-start; gap: 9px; min-width: 0; padding: 11px 12px;
-  border: 1px solid var(--border); border-radius: 11px; background: rgba(10, 14, 23, .62);
-  cursor: pointer; transition: border-color .18s ease, background-color .18s ease;
-}
-.model-option:has(input:checked) { border-color: rgba(124, 245, 219, .52); background: rgba(85, 214, 164, .08); }
-.model-option input { margin: 3px 0 0; accent-color: var(--green); }
-.model-caption { display: grid; gap: 3px; min-width: 0; }
-.model-caption strong { color: #eef3ff; font-size: 11.5px; }
-.model-caption small { color: #9baac0; font-size: 10px; line-height: 1.4; }
 .panel .field input[aria-invalid="true"], .panel .field textarea[aria-invalid="true"] { border-color: var(--red); }
 .field-error { color: #ff9a9a; font-size: 10.5px; line-height: 1.45; }
 .panel .field-error { margin: -2px 0 0; }
@@ -161,5 +150,5 @@
   .panel { padding: 17px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .model-option, .chart-track span { transition: none; }
+  .chart-track span { transition: none; }
 }

@@ -8,10 +8,19 @@ const BUDGET = 25;
 const INPUT_LIMIT = 272_000;
 const OUTPUT_LIMIT = 128_000;
 const LANGUAGE_FACTOR = { es: 1.15, neutral: 1, en: 1 };
-const MODELS = {
-  sol: { name: "GPT-6.2 Sol", input: 2, output: 10 },
-  luna: { name: "GPT-6 Luna", input: 0.1, output: 0.5 },
-};
+
+// Catálogo compartido con el chat (data/models.js): fuente única de modelos,
+// tarifas de referencia, ventanas y rendimiento.
+function getCatalog() {
+  const catalog = window.NEXUS_CATALOG;
+  return catalog && typeof catalog === "object" && catalog.providers ? catalog.providers : {};
+}
+
+function findModel(providerId, modelId) {
+  const provider = getCatalog()[providerId];
+  if (!Array.isArray(provider?.models)) return null;
+  return provider.models.find((model) => model.id === modelId) || null;
+}
 
 const tokenFormat = new Intl.NumberFormat("es-CO");
 const decimalFormat = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 });
@@ -140,24 +149,72 @@ function readTokenCounts() {
   return { input, output, inputParts, valid: valid && (!textMode || input <= INPUT_LIMIT) };
 }
 
+function fillSelect(select, entries) {
+  select.replaceChildren(...entries.map((entry) => {
+    const option = document.createElement("option");
+    option.value = entry.value;
+    option.textContent = entry.label;
+    return option;
+  }));
+}
+
+function renderProviderOptions() {
+  const select = $("sel-provider");
+  const catalog = getCatalog();
+  const ids = Object.keys(catalog);
+  if (!ids.length) {
+    fillSelect(select, [{ value: "", label: "Catálogo no disponible (falta data/models.js)" }]);
+    fillSelect($("sel-model"), [{ value: "", label: "—" }]);
+    return;
+  }
+  fillSelect(select, ids.map((id) => ({ value: id, label: catalog[id].name })));
+}
+
+function renderModelOptions(providerId = $("sel-provider").value) {
+  const provider = getCatalog()[providerId];
+  const entries = (Array.isArray(provider?.models) ? provider.models : [])
+    .map((model) => ({ value: model.id, label: `${model.label} — ${model.note}` }));
+  entries.push({ value: "__custom__", label: "Personalizado — tarifas a mano" });
+  fillSelect($("sel-model"), entries);
+  const preferred = provider?.defaultModel || entries[0].value;
+  $("sel-model").value = entries.some((entry) => entry.value === preferred) ? preferred : entries[0].value;
+}
+
+// Ajusta ventana, techo de salida y rendimiento a los valores del modelo elegido.
+function applyModelDefaults() {
+  const model = findModel($("sel-provider").value, $("sel-model").value);
+  if (!model) return;
+  $("num-context").value = String(model.context);
+  $("num-max-output").value = String(model.maxOutput);
+  $("num-tps").value = String(model.tps);
+}
+
+// Actualiza el enlace de referencia al proveedor seleccionado.
+function updateProviderDocs(providerId = $("sel-provider").value) {
+  const docs = getCatalog()[providerId]?.docs;
+  if (docs) $("provider-docs-link").href = docs;
+}
+
 function readModel() {
-  const selected = document.querySelector('input[name="model"]:checked').value;
-  const custom = selected === "custom";
+  const providerId = $("sel-provider").value;
+  const modelId = $("sel-model").value;
+  const custom = modelId === "__custom__";
   $("custom-prices").classList.toggle("hidden", !custom);
+
   if (!custom) {
     setError($("num-price-in"), "");
     setError($("num-price-out"), "");
-    return { ...MODELS[selected], key: selected };
+    const provider = getCatalog()[providerId];
+    const model = findModel(providerId, modelId);
+    if (!model) return { name: "Sin modelo", providerName: "", input: null, output: null, key: "custom" };
+    return { name: model.label, providerName: provider.name, input: model.input, output: model.output, key: model.id };
   }
 
   const input = readNumber($("num-price-in"), { max: 1000 });
   const output = readNumber($("num-price-out"), { max: 1000 });
   setError($("num-price-in"), input === null ? "Ingresa una tarifa entre 0 y 1.000 USD por millón." : "");
   setError($("num-price-out"), output === null ? "Ingresa una tarifa entre 0 y 1.000 USD por millón." : "");
-  if (input === null || output === null) {
-    return { name: "Personalizado", input: null, output: null, key: selected };
-  }
-  return { name: "Personalizado", input, output, key: selected };
+  return { name: "Personalizado", providerName: "Tarifas a mano", input, output, key: "custom" };
 }
 
 function renderWindow(input, output, inputParts) {
@@ -237,7 +294,7 @@ function temperatureLabel(value) {
   return "mucha variedad";
 }
 
-function buildAdvice({ input, output, total, context, maxOutput, temperature, history, streaming, modelKey }) {
+function buildAdvice({ input, output, total, context, maxOutput, temperature, history, streaming, modelKey, free }) {
   const advice = [];
   if (total > context) {
     advice.push({ text: "La llamada supera la ventana de contexto. Recorta el historial, resume lo antiguo y envía solo el fragmento relevante.", good: false });
@@ -258,10 +315,10 @@ function buildAdvice({ input, output, total, context, maxOutput, temperature, hi
   if (temperature >= 1.2) {
     advice.push({ text: "La temperatura alta aumenta la variedad, pero no cambia el precio por token.", good: false });
   }
-  if (modelKey === "sol") {
-    advice.push({ text: "GPT-6.2 Sol ofrece más capacidad con una tarifa de salida mayor que GPT-6 Luna.", good: false });
-  } else if (modelKey === "luna") {
-    advice.push({ text: "GPT-6 Luna tiene una tarifa menor; comprueba que su capacidad sea suficiente para tu tarea.", good: true });
+  if (free) {
+    advice.push({ text: "Modelo gratuito: el costo estimado es USD 0, pero aplican los límites de uso y la disponibilidad del proveedor.", good: true });
+  } else if (modelKey === "custom") {
+    advice.push({ text: "Usas tarifas escritas a mano: confírmalas en el panel del proveedor antes de comparar con otros modelos.", good: false });
   }
   if (!streaming) {
     advice.push({ text: "El streaming no cambia el costo ni el total, pero permite empezar a leer antes de que termine la respuesta.", good: false });
@@ -275,8 +332,7 @@ function buildAdvice({ input, output, total, context, maxOutput, temperature, hi
 function render() {
   const counts = readTokenCounts();
   const model = readModel();
-  const modelLabel = model.key === "sol" ? MODELS.sol : model.key === "luna" ? MODELS.luna : null;
-  setText("result-model", model.name);
+  setText("result-model", model.providerName ? `${model.providerName} · ${model.name}` : model.name);
 
   if (!counts.valid || model.input === null || model.output === null) {
     setText("cost-per", "—");
@@ -345,7 +401,8 @@ function render() {
     temperature,
     history: counts.inputParts?.history ?? 0,
     streaming,
-    modelKey: modelLabel ? model.key : "custom",
+    modelKey: model.key,
+    free: model.input === 0 && model.output === 0,
   }).map((item) => {
     const element = document.createElement("li");
     element.className = item.good ? "good" : "";
@@ -371,8 +428,21 @@ function resetCalculator() {
       field.value = field.defaultValue;
     }
   });
+  renderProviderOptions();
+  renderModelOptions();
+  applyModelDefaults();
+  updateProviderDocs();
   render();
 }
+
+// Los cambios de proveedor/modelo se aplican antes del render genérico:
+// así la ventana, el techo de salida y el rendimiento quedan listos al recalcular.
+$("sel-provider").addEventListener("change", () => {
+  renderModelOptions();
+  applyModelDefaults();
+  updateProviderDocs();
+});
+$("sel-model").addEventListener("change", applyModelDefaults);
 
 document.querySelectorAll(".calc-main input, .calc-main textarea, .calc-main select").forEach((field) => {
   field.addEventListener("input", render);
@@ -384,4 +454,8 @@ $("btn-estimate").addEventListener("click", () => {
 });
 $("btn-example").addEventListener("click", loadExample);
 $("btn-reset").addEventListener("click", resetCalculator);
+renderProviderOptions();
+renderModelOptions();
+applyModelDefaults();
+updateProviderDocs();
 render();

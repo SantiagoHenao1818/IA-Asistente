@@ -153,6 +153,25 @@ const PROVIDERS = {
   },
 };
 
+// Catálogo compartido con la calculadora (data/models.js): si existe, es la
+// fuente única de modelos; si no, se conservan las listas de arriba como respaldo.
+function applyModelCatalog() {
+  const catalog = window.NEXUS_CATALOG;
+  const providers = catalog && typeof catalog === "object" ? catalog.providers : null;
+  if (!providers) return;
+  for (const provider of Object.values(PROVIDERS)) {
+    const entry = providers[provider.id];
+    if (!entry) continue;
+    if (Array.isArray(entry.models) && entry.models.length > 0) {
+      provider.models = entry.models.map((m) => ({ id: m.id, label: m.label, note: m.note }));
+    }
+    if (typeof entry.defaultModel === "string" && entry.defaultModel) {
+      provider.defaultModel = entry.defaultModel;
+    }
+  }
+}
+applyModelCatalog();
+
 const DEFAULT_PROVIDER = "gemini";
 
 // IDs retirados por sus proveedores: nunca se usan, ni guardados ni inyectados.
