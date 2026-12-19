@@ -191,15 +191,7 @@ Estas reglas provienen de la documentación y de decisiones explícitas del proy
 ## 7. Estado actual del repositorio
 
 ### Git
-- Rama `main`, árbol de trabajo limpio.
-- Últimos commits:
-  - `c3e677f` — Completar documentación y entrega de NEXUS AI
-  - `ee219cc` — final con calculadora
-  - `9720ef3` — Revise README
-  - `48f4277` — README Actu
-  - `771d527` — reestructuración
-  - `e40079b` — mejora de estructura
-  - `fe780a5` — Maqueta navegable y flujo de interacción (commit inicial)
+- Rama `main`. El historial completo está en GitHub.
 - `REGISTRO_CAMBIOS.md` está desactualizado: afirma que solo existe un commit.
 
 ### Terminado y validado
@@ -210,14 +202,13 @@ Estas reglas provienen de la documentación y de decisiones explícitas del proy
 - Búsqueda DuckDuckGo y aporte manual verificado (`localStorage`).
 - Backend OpenRouter implementado y con sintaxis validada.
 - Calculadora de tokens y costos funcional.
-- Catálogo de modelos unificado en `data/models.js`: chat y calculadora consumen la misma lista (28 modelos / 6 proveedores), con tarifas de referencia y ventanas.
+- Catálogo de modelos unificado en `data/models.js`: chat y calculadora consumen la misma lista, con tarifas de referencia y ventanas.
+- Chatbot publicado en Lovable (https://pixel-perfect-recreation-3861.lovable.app), conectado a OpenRouter desde el servidor, con una lista fija de cuatro modelos `:free` y respaldo. Probado el 18 de diciembre de 2026 (ver `ENTREGA_OPENROUTER.md`). Su código vive en Lovable, no en este repositorio.
 
 ### Pendiente / bloqueado
-- **Sin `.env` ni `js/config.js`**: no hay claves configuradas en el entorno actual.
-  - Gemini funciona solo si el usuario ingresa su clave desde la UI.
-  - **OpenRouter y DeepSeek siguen pendientes de prueba con clave real.**
-- Prueba externa con otro equipo y capturas de los 4 estados: no realizadas.
-- Publicación/demo propia: pendiente (el README enlaza a GitHub Pages, pero la Bitácora indica que falta publicar y probar).
+- Sin `.env` ni `js/config.js` en el repositorio (están ignorados por git). En la copia de GitHub Pages, Gemini funciona solo si el usuario ingresa su clave desde la UI.
+- La versión de este repositorio (`server.mjs` + `index.html`) no se probó con una clave real de OpenRouter ni de DeepSeek. La prueba real de OpenRouter se hizo en la versión publicada en Lovable.
+- Prueba externa con otra persona y capturas de los 4 estados: no realizadas.
 
 ### Inconsistencias conocidas
 1. **`data/docs.json` y `data/docs.js` desincronizados**: `docs.json` incluye `doc-10` (semana 4 del trayecto 2) y `docs.js` no.
@@ -238,7 +229,7 @@ Estas reglas provienen de la documentación y de decisiones explícitas del proy
 |---|---|---|
 | `Bitacora.md` | Proceso, prompts aceptados/descartados, decisiones de UX, comparación con MedAI | Actualizada |
 | `REGISTRO_CAMBIOS.md` | Historial detallado de cambios técnicos | Parcialmente desactualizado (commits) |
-| `ENTREGA_OPENROUTER.md` | Integración OpenRouter, pruebas y pasos pendientes | Actualizada |
+| `ENTREGA_OPENROUTER.md` | Prueba de conexión del chatbot publicado, problemas encontrados y cómo repetir la prueba | Actualizada |
 | `COMPARACION_MODELOS.md` | Comparación Gemini, tiempos, matriz ponderada | Actualizada (fecha 2026‑12‑01) |
 | `README.md` | Descripción general y prompts | **Desactualizado** |
 | `AGENTS.md` | Este documento | Referencia de contexto |
