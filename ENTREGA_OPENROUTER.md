@@ -39,34 +39,29 @@ La matriz, pesos y puntajes están en `COMPARACION_MODELOS.md`. El modelo elegid
 
 ## Prueba de conexión OpenRouter
 
-Estado actual: **pendiente**.
+Estado actual: **conectado y probado** (18 de diciembre de 2026).
 
-Intento realizado:
+El chatbot publicado se construyó en Lovable. La clave de OpenRouter se guardó como secreto en el servidor; no está en el navegador ni en el repositorio. Enlace público: https://pixel-perfect-recreation-3861.lovable.app
 
-- Pregunta ficticia: «¿Cuándo es la sesión de IA?»
-- Modelo: no se seleccionó ni envió ninguno porque no hay clave y el catálogo no puede consultarse.
-- Resultado: HTTP `503` en `/api/models` y `/api/chat`.
-- Mensaje seguro: «Configura OPENROUTER_API_KEY en el servidor.»
-- El navegador mostró: «OpenRouter pendiente: configura OPENROUTER_API_KEY en el servidor.»
+Pregunta de prueba: «¿Cuándo es la sesión de IA?»
+- Modelo que respondió: `nvidia/nemotron-3-ultra-550b-a55b:free`
+- Respuesta: las sesiones de IA son los jueves a las 10:00 a. m. en la sala de formación.
+- Fuente mostrada: `doc-01`, «Calendario de sesiones de IA.pdf».
+- Tiempo observado: 3.49 s.
 
-No se compartió ni confirmó ninguna API key. Esta es la única causa conocida del bloqueo actual.
+Pregunta fuera de los documentos: «¿Cuál es la capital de Francia?»
+- Resultado: «No tengo información suficiente para responder», con las opciones Reintentar, Reformular y Hablar con una persona. No inventó la respuesta.
 
-## Cómo completar la prueba
+Modelo elegido y por qué: Nemotron 3 Ultra (free) es el primero de una lista fija de cuatro modelos gratuitos. En el Chat de OpenRouter respondió en 750 ms con costo $0. Si un modelo falla (límite, saturación o error), se prueba el siguiente: `nvidia/nemotron-3.5-lightning:free`, `recursive/flint-v1.1:free` y `liquid/lfm-3-1.7b:free`. Todos terminan en `:free`; no se usa ningún modelo de pago.
 
-1. Copiar `.env.example` a `.env` si no existe.
-2. Configurar `OPENROUTER_API_KEY` como secreto en el servidor.
-3. Reiniciar con `npm start`.
-4. Abrir `http://127.0.0.1:8000/`.
-5. Abrir Configurar API y seleccionar un modelo cuyo identificador termine en `:free`.
-6. Enviar: «¿Cuándo es la sesión de IA?»
-7. Registrar el modelo exacto devuelto por el backend, el tiempo observado y la respuesta.
+## Problemas encontrados durante la conexión
 
-## Carga, límites y errores
+1. **Límites en modelos gratuitos populares.** El primer intento con `google/gemma-4-26b-a4b-it:free` devolvió HTTP 429 («Provider returned error»). En el Chat de OpenRouter, Gemma 4 31B (proveedor Google AI Studio) y GLM 5.3 (proveedor Decart) respondieron «Rate limit exceeded». Son límites compartidos de los proveedores, no de nuestra clave. Con Nemotron 3.5 Lightning, Nemotron 3 Ultra y Flint 1.1, el mismo «hola» sí respondió.
+2. **Error con «Toolcall Fast».** Al probar «hola» en el Chat de OpenRouter devolvió «(ScaleDown) Invalid request parameters»; no lo usamos.
+3. **Catálogo vacío por una validación demasiado estricta.** En la primera versión de Lovable, el selector de modelos salía vacío. El catálogo real (475 modelos) responde bien (HTTP 200), pero 87 modelos de pago traen `pricing.overrides` como una lista de objetos, y el esquema de validación solo aceptaba texto, número o nulo: un solo modelo inválido hacía fallar todo el catálogo. Lo comprobamos replicando la validación con el catálogo real. En la versión final no se lee el catálogo y se usa una lista fija de modelos gratuitos.
 
-El formulario mantiene el estado ocupado durante la solicitud. El backend devuelve mensajes legibles para:
+## Cómo repetir la prueba
 
-- clave ausente o inválida;
-- límite de solicitudes;
-- modelo no disponible;
-- crédito/cuota agotada;
-- fallo de conexión.
+1. Abrir https://pixel-perfect-recreation-3861.lovable.app
+2. Preguntar «¿Cuándo es la sesión de IA?».
+3. Verificar la respuesta, la tarjeta de fuente `doc-01` y el modelo mostrado.
