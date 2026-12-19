@@ -92,6 +92,11 @@ Durante el desarrollo se aplicó ingeniería de prompts iterativa, validando cad
 * **Código limpio y modular:**
   > *"Refactoriza el recorrido y filtrado de `docs.json` usando bucles `for...of` claros y funciones pequeñas separadas por responsabilidad (autenticación, manejo de DOM, búsqueda de contexto y llamadas a la API)."*
 
+**Fase 6: Chatbot publicado en Lovable conectado a OpenRouter**
+* **Prompt para construir el chatbot con modelos gratuitos (resumido):**
+  > *"Crea un asistente de chat llamado NEXUS AI, con tema oscuro sobrio... Usa OpenRouter solo desde una función del servidor, nunca desde el navegador. NO consultes el catálogo de modelos de OpenRouter. Usa esta lista fija de modelos gratuitos, en este orden, y si uno falla (límite 429, saturado o error) prueba el siguiente: nvidia/nemotron-3-ultra-550b-a55b:free, nvidia/nemotron-3.5-lightning:free, recursive/flint-v1.1:free, liquid/lfm-3-1.7b:free..."*
+  * Resultado: el chatbot responde «¿Cuándo es la sesión de IA?» con `doc-01` y muestra el modelo que respondió.
+
 ####  Prompts descartados, ignorados o modificados
 
 En el proceso se probaron enfoques que fueron rechazados o ajustados tras evaluar la seguridad, la experiencia de usuario, la estética y la simplicidad del proyecto:
@@ -123,6 +128,10 @@ En el proceso se probaron enfoques que fueron rechazados o ajustados tras evalua
 * **Uso de frameworks pesados (Ignorado):**
   > *"Dame el código de este asistente usando React, Tailwind CSS y LangChain."*
   * **Motivo del cambio:** Se rechazó para priorizar HTML5, CSS3 y JavaScript sin dependencias externas ni procesos de compilación.
+
+* **Selector de modelos leído desde el catálogo de OpenRouter (Descartado):**
+  > *"Agrega un selector con los modelos gratuitos (:free) disponibles y, si el modelo elegido está limitado o saturado, reintenta automáticamente con otro modelo :free distinto. Nunca uses un modelo de pago."*
+  * **Motivo del cambio:** la lista de modelos salía vacía. El catálogo real responde bien (HTTP 200, 475 modelos), pero 87 modelos de pago traen `pricing.overrides` como una lista y el código rechazaba el catálogo entero. Se reemplazó por una lista fija de cuatro modelos gratuitos; tres de ellos ya habían respondido en el Chat de OpenRouter.
 
 ## 6. Prueba con otro equipo y correcciones
 
@@ -166,9 +175,12 @@ La comparación con MedAI es de decisiones de diseño; son proyectos con propós
 ## 9. Entrega final del trayecto
 
 1. **Maquetado en HTML:** la interfaz base está en `index.html`, con los estilos responsivos en `css/style.css` y la navegación entre estados en `js/app.js`. Incluye el estado vacío, cargando, respuesta y error.
-2. **Resumen de funciones y decisiones:** NEXUS AI permite consultar una base local de documentos, identificar al usuario que trabaja con la interfaz, seleccionar agentes y modelos disponibles, mostrar una fuente verificable y conservar respuestas que se puedan comprobar. Varias preguntas se soportan desde el catálogo `data/docs.json`; el aviso visible indica que se utiliza IA y que puede cometer errores. Las respuestas fuera del catálogo deben indicar que no existe información suficiente, y el sistema ofrece reintento, reformulación y escalamiento a una persona.
-3. **Conexión con OpenRouter:** existe integración mediante `server.mjs` y `/api/chat`. El backend filtra modelos gratuitos compatibles que terminan en `:free` y valida la clave del servidor. Esta entrega quedó pendiente de una prueba pública completa porque no se encontró una `OPENROUTER_API_KEY` configurada ni confirmada en el repositorio.
-4. **Chatbot publicado:** NEXUS AI sigue pendiente de publicación y de una prueba externa. La [demo de MedAI](https://david6661ch.github.io/MedAI/) se incluye únicamente como referente consultado, no como enlace de publicación de NEXUS AI. Para la entrega, debe agregarse el enlace público propio después de desplegarlo y probarlo.
+2. **Resumen de funciones y decisiones:** NEXUS AI responde preguntas con una base de 10 documentos (`data/docs.json`) y siempre muestra de cuál salió la respuesta. Tiene cuatro estados (vacío, cargando, respuesta y error), una tarjeta de fuente con el id y el título del documento, el nombre del modelo que respondió y, cuando no sabe, opciones para reintentar, reformular o hablar con una persona. Estas son las tres decisiones de uso responsable que tomamos:
+   * **Uso por varios usuarios:** la clave de OpenRouter la guardamos como secreto en el servidor, no en el navegador ni en el repositorio, para que cualquiera use el chat sin ver ni gastar claves ajenas. La conversación de cada persona se guarda solo en su navegador y se borra con el botón «Borrar conversación», así que unos usuarios no ven lo que preguntan otros. Usamos solo modelos gratuitos (`:free`) y una lista de respaldo: si el primero llega a su límite, se prueba el siguiente. Esa parte del respaldo se comprobó con pruebas automáticas, no con una caída real.
+   * **Aviso de que se usa IA:** arriba, junto al título, siempre se ve: «Soy una inteligencia artificial y puedo cometer errores. Verifica los datos importantes en la fuente». Además, cada respuesta dice qué modelo la generó.
+   * **Datos inventados:** el asistente solo responde con los documentos cargados. Si la respuesta no está, dice «No tengo información suficiente para responder» y explica que prefiere no inventarla (lo probamos con «¿Cuál es la capital de Francia?»). Cada respuesta correcta muestra su fuente para poder verificarla.
+3. **Conexión con OpenRouter:** el chatbot publicado se conecta a OpenRouter desde el servidor. El modelo que respondió en las pruebas fue `nvidia/nemotron-3-ultra-550b-a55b:free`, con tres modelos gratuitos de respaldo (`nvidia/nemotron-3.5-lightning:free`, `recursive/flint-v1.1:free` y `liquid/lfm-3-1.7b:free`). Prueba del 18 de diciembre de 2026: «¿Cuándo es la sesión de IA?» respondió con `doc-01` en 3.49 segundos. Los problemas que encontramos (límites 429 en Gemma y GLM, y un catálogo de modelos que salía vacío) y cómo los resolvimos están en `ENTREGA_OPENROUTER.md`. El archivo `server.mjs` de este repositorio fue una versión anterior de la conexión y no se pudo probar por falta de clave. La versión de Lovable conserva las funciones y los estados de la maqueta en HTML, con un diseño más simplificado.
+4. **Chatbot publicado:** https://pixel-perfect-recreation-3861.lovable.app. Abre sin iniciar sesión y responde. Lo probamos desde una ventana de incógnito el 18 de diciembre de 2026: «¿Cuándo es la sesión de IA?» respondió con `doc-01`, y una pregunta fuera de los documentos («¿Cuál es la capital de Francia?») respondió que no tiene información suficiente. Todavía falta la prueba con otra persona que describimos en la sección 6.
 
 ## Integrantes
 
