@@ -2,9 +2,9 @@
 
 ## Demo pública
 
-Prueba el asistente publicado en GitHub Pages: [Abrir NEXUS AI](https://santiagohenao1818.github.io/IA-Asistente/).
+Chatbot publicado y conectado a OpenRouter con modelos gratuitos: [Abrir NEXUS AI](https://pixel-perfect-recreation-3861.lovable.app). No pide clave al usuario: la clave está guardada como secreto en el servidor.
 
-Para activar las respuestas, configura una API key desde el botón de configuración de la aplicación. No publiques ni compartas claves privadas.
+La versión de este repositorio (`index.html`) también está en GitHub Pages ([abrir](https://santiagohenao1818.github.io/IA-Asistente/)), pero esa copia es estática: solo responde si cada persona ingresa su propia clave de Google Gemini desde el botón de configuración. No publiques ni compartas claves privadas.
 
 ## Introducción
 
