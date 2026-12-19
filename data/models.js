@@ -26,21 +26,7 @@ window.NEXUS_CATALOG = {
         { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite", note: "Económico", input: 0.1, output: 0.4, context: 1000000, maxOutput: 65536, tps: 160 },
       ],
     },
-    openrouter: {
-      name: "OpenRouter",
-      docs: "https://openrouter.ai/keys",
-      defaultModel: "openai/gpt-5.4-mini",
-      models: [
-        { id: "openai/gpt-5.4-mini", label: "GPT-5.4 mini", note: "Recomendado · equilibrado", input: 0, output: 0, context: 400000, maxOutput: 128000, tps: 100 },
-        { id: "openai/gpt-5.4-nano", label: "GPT-5.4 nano", note: "Económico", input: 0, output: 0, context: 400000, maxOutput: 128000, tps: 120 },
-        { id: "google/gemini-3.8-flash", label: "Gemini 3.8 Flash", note: "Vía OpenRouter", input: 0, output: 0, context: 1000000, maxOutput: 65536, tps: 120 },
-        { id: "google/gemini-4-hydrogen", label: "Gemini 4 Hydrogen", note: "Vía OpenRouter", input: 0, output: 0, context: 1000000, maxOutput: 65536, tps: 110 },
-        { id: "anthropic/claude-haiku-5-5", label: "Claude Haiku 5.5", note: "Rápido y barato", input: 0, output: 0, context: 200000, maxOutput: 64000, tps: 90 },
-        { id: "deepseek/deepseek-v4.1-flash-1017", label: "DeepSeek V4.1 Flash", note: "Muy económico", input: 0, output: 0, context: 128000, maxOutput: 32768, tps: 90 },
-        { id: "qwen/qwen3.8-flash", label: "Qwen 3.8 Flash", note: "Alternativa abierta", input: 0, output: 0, context: 256000, maxOutput: 32768, tps: 100 },
-        { id: "openai/gpt-4o-mini", label: "GPT-4o mini", note: "Clásico · estable", input: 0, output: 0, context: 128000, maxOutput: 16384, tps: 110 },
-      ],
-    },
+    
     deepseek: {
       name: "DeepSeek",
       docs: "https://platform.deepseek.com/api-keys",
